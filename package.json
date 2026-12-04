@@ -7,7 +7,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "test": "node --test --experimental-test-module-mocks test/checker.test.js test/handler.test.js"
+    "test": "node --test --experimental-test-module-mocks test/checker.test.js test/handler.test.js test/rovo.test.js"
   },
   "dependencies": {
     "@forge/api": "^8.5.1"

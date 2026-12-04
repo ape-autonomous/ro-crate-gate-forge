@@ -1,6 +1,7 @@
 // Forge bitbucket:mergeCheck: blocks a pull request whose RO-Crate data packages fail the acceptance rules.
 import api, { route, assumeTrustedRoute } from '@forge/api';
 import { checkCrate, summarize } from './checker.js';
+export { validateCrate, listRules } from './rovo.js';
 
 const MANIFEST = 'ro-crate-metadata.json';
 const PROFILE_PATH = '.crate-gate/profile.json'; // optional pilot profile in the repository

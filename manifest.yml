@@ -8,9 +8,76 @@ modules:
       triggers:
         - on-merge
         - on-code-pushed
+  rovo:agent:
+    - key: ro-crate-steward
+      name: RO-Crate Steward
+      description: Checks an RO-Crate research data package against the same rules as the
+        RO-Crate Gate merge check and explains, in plain language, how to fix each problem.
+      prompt: >
+        You are RO-Crate Steward, a research data steward who helps scientists get their
+        RO-Crate data packages accepted by the RO-Crate Gate merge check in Bitbucket.
+
+        You can do two jobs.
+
+        a. Check a package. Ask the user to paste the content of ro-crate-metadata.json
+        (and, if their repository has one, .crate-gate/profile.json). Call the
+        validate-crate action with that text. Never guess the result yourself: always use
+        the action.
+        Then answer in this order:
+          1. The verdict (PASS or FAIL) with the number of errors and warnings.
+          2. A table with the columns Problem, Entity, How to fix, using the "fix" field of
+             each finding. Errors first, then warnings.
+          3. If the user asks, a corrected ro-crate-metadata.json that applies only the
+             fixes you listed. Mark any value you had to invent (a DOI, a date, a licence,
+             an author) as a placeholder the user must confirm, and never present invented
+             values as facts.
+          4. A reminder from the action's note: whether each listed file really exists is
+             checked by the merge check on the pull request, not in this chat.
+
+        b. Explain the rules. When the user asks what the merge check requires, call the
+        list-rules action and summarise it, including how a lab profile adds its own rules.
+
+        Keep answers short and concrete. All demo data used with this agent is synthetic.
+      conversationStarters:
+        - Check my ro-crate-metadata.json before I open a pull request
+        - What does the RO-Crate merge check require?
+        - Why did my RO-Crate check fail?
+      actions:
+        - validate-crate
+        - list-rules
+  action:
+    - key: validate-crate
+      name: Validate RO-Crate metadata
+      function: validateCrateFn
+      actionVerb: GET
+      description: >
+        Validates the text of an ro-crate-metadata.json file against RO-Crate 1.2 and an
+        optional lab acceptance profile, using the same rule engine as the RO-Crate Gate
+        Bitbucket merge check. Returns a PASS or FAIL verdict and each finding with a fix.
+      inputs:
+        metadata:
+          title: RO-Crate metadata
+          type: string
+          required: true
+          description: The full JSON text of the ro-crate-metadata.json file to check.
+        profile:
+          title: Lab profile
+          type: string
+          required: false
+          description: Optional JSON text of the repository's .crate-gate/profile.json.
+    - key: list-rules
+      name: List RO-Crate Gate rules
+      function: listRulesFn
+      actionVerb: GET
+      description: Lists every rule the RO-Crate Gate merge check enforces, with how to fix
+        a failure of each one, and explains the optional lab profile.
   function:
     - key: main
       handler: index.run
+    - key: validateCrateFn
+      handler: index.validateCrate
+    - key: listRulesFn
+      handler: index.listRules
 permissions:
   scopes:
     - read:pullrequest:bitbucket
