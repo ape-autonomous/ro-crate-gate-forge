@@ -35,6 +35,21 @@ forge install --product bitbucket
 ```
 Then in the repository go to **Repository settings → Merge checks**, enable *RO-Crate acceptance check*, and open a pull request that changes a crate.
 
+## Companion Rovo agent: RO-Crate Steward (`steward/`)
+
+A second Forge app, because Forge does not allow Bitbucket workspace scopes and Jira/Confluence site scopes in one app. It adds a `rovo:agent` with two `action` modules:
+
+- `validate-crate`: checks pasted `ro-crate-metadata.json` text (and an optional `.crate-gate/profile.json`) with **the same rule engine** as the merge check and returns each finding with a plain-language fix;
+- `list-rules`: lists every rule the merge check enforces.
+
+Researchers ask Rovo, in Jira or Confluence, why a package would fail and how to fix it before opening a pull request. The agent requests no API scopes. `steward/src/checker.js` and `steward/src/rovo.js` are copies of `src/`; `test/steward.test.js` fails if they drift.
+
+```
+cd steward
+forge deploy -e production
+forge install -p jira -s <your-site>.atlassian.net -e production   # needs Rovo enabled on the site
+```
+
 ## How it is built
 - `src/checker.js`: pure rule engine (no I/O). It is a port of the open-source [zuse-crate-check](https://github.com/ape-autonomous/zuse-crate-check) Python tool.
 - `src/index.js`: `bitbucket:mergeCheck` handler that reads the pull request, the diffstat and the file tree through `api.asApp().requestBitbucket`.
