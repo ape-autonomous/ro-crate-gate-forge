@@ -1,0 +1,21 @@
+{
+  "name": "Example pilot profile (synthetic)",
+  "required": {
+    "RootDataset": [
+      "identifier",
+      "author",
+      "license"
+    ],
+    "File": [
+      "encodingFormat"
+    ]
+  },
+  "require_provenance": true,
+  "identifier_patterns": [
+    {
+      "type": "Dataset",
+      "name": "DOI URL",
+      "regex": "^https://doi\\.org/10\\.\\d{4,9}/\\S+$"
+    }
+  ]
+}

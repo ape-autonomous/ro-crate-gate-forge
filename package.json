@@ -1,0 +1,15 @@
+{
+  "name": "forge-crate-gate",
+  "version": "0.1.0",
+  "description": "Forge app: Bitbucket merge check that blocks pull requests whose RO-Crate data packages fail acceptance rules",
+  "type": "module",
+  "main": "src/index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test --experimental-test-module-mocks test/checker.test.js test/handler.test.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1"
+  }
+}

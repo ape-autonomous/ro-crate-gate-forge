@@ -1,0 +1,20 @@
+modules:
+  bitbucket:mergeCheck:
+    - key: ro-crate-gate
+      function: main
+      name: RO-Crate acceptance check
+      description: Blocks the merge when an RO-Crate data package in the pull request is incomplete or inconsistent
+      triggers:
+        - on-merge
+        - on-code-pushed
+  function:
+    - key: main
+      handler: index.run
+permissions:
+  scopes:
+    - read:pullrequest:bitbucket
+    - read:repository:bitbucket
+app:
+  runtime:
+    name: nodejs24.x
+  id: '<replace-with-the-id-from-forge-register>'
