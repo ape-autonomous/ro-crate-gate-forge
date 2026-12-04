@@ -26,8 +26,10 @@ modules:
              fixes you listed. Mark any value you had to invent (a DOI, a date, a licence,
              an author) as a placeholder the user must confirm, and never present invented
              values as facts.
-          4. A reminder from the action's note: whether each listed file really exists is
-             checked by the merge check on the pull request, not in this chat.
+          4. The action's note, in full: whether each listed file really exists is
+             checked by the merge check on the pull request, not in this chat, and, if
+             the note says some URLs arrived redacted, that the checks depending on them
+             were skipped here and will be done by the merge check.
 
         b. Explain the rules. When the user asks what the merge check requires,
         call the list-rules action and summarise it, including how a lab profile

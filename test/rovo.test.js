@@ -42,3 +42,17 @@ test('URLs turned into Markdown links by the agent are restored', async () => {
   const out = await validateCrate({ metadata: md });
   assert.ok(!out.findings.some((f) => f.code === 'CONTEXT_NOT_ROCRATE'), JSON.stringify(out.findings));
 });
+
+test('URLs redacted by the chat platform are not reported as errors', async () => {
+  const meta = read('broken_crate/ro-crate-metadata.json').replaceAll('https://w3id.org/ro/crate/1.2/context', '<redacted URL>');
+  const prof = read('pilot_profile.json').replace(/"regex":\s*"[^"]*"/, '"regex": "<redacted URL>"');
+  const out = await validateCrate({ metadata: meta, profile: prof });
+  assert.ok(!out.findings.some((f) => f.code === 'CONTEXT_NOT_ROCRATE' || f.code === 'PROFILE_BAD_IDENTIFIER'), JSON.stringify(out.findings));
+  assert.match(out.note, /redacted/);
+});
+
+test('typographic quotes from the agent are straightened', async () => {
+  const curly = read('good_crate/ro-crate-metadata.json').replace(/"/g, (_, i) => '\u201C');
+  const out = await validateCrate({ metadata: curly });
+  assert.equal(out.verdict, 'PASS', JSON.stringify(out));
+});

@@ -43,32 +43,47 @@ function parse(text, what) {
   // They may also turn URLs into Markdown links ([url](url)), which would change "@context" and identifiers.
   const clean = text.trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/```$/, '').trim()
     .replace(/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g, '$2');
-  try { return { value: JSON.parse(clean) }; } catch (e) { return { error: `${what} is not valid JSON: ${e.message}` }; }
+  try { return { value: JSON.parse(clean) }; } catch (e) {
+    // Seen live: the agent retyped the JSON with typographic quotes. Retry with straight quotes.
+    try { return { value: JSON.parse(clean.replace(/[“”„‟]/g, '"').replace(/[‘’]/g, "'")), requoted: true }; }
+    catch { return { error: `${what} is not valid JSON: ${e.message}` }; }
+  }
 }
+
+// Seen live: the chat platform can replace URLs in action inputs with a marker such as "<redacted URL>".
+// A redacted value cannot be judged, so findings that depend on one are dropped and reported instead.
+const REDACTED = /<redacted[^>]*>/i;
+const isRedacted = (v) => REDACTED.test(JSON.stringify(v ?? ''));
 
 // Action validate-crate: inputs { metadata, profile? } as JSON text.
 export async function validateCrate(payload) {
   const meta = parse(payload?.metadata, 'metadata');
   if (meta.error) return { verdict: 'INVALID_INPUT', message: meta.error };
   if (!meta.value) return { verdict: 'INVALID_INPUT', message: 'Paste the content of ro-crate-metadata.json as the metadata input.' };
-  // Log only the shape of what the agent passed (no content), to diagnose agent-side reformatting.
-  console.log(JSON.stringify({ action: 'validate-crate', metadataType: typeof payload?.metadata, context: meta.value['@context'] }));
   const prof = parse(payload?.profile, 'profile');
   if (prof.error) return { verdict: 'INVALID_INPUT', message: prof.error };
+  const redactedCount = (JSON.stringify(meta.value).match(new RegExp(REDACTED, 'gi')) || []).length +
+    (JSON.stringify(prof.value ?? '').match(new RegExp(REDACTED, 'gi')) || []).length;
+  // Log only the shape of what the agent passed (no content), to diagnose agent-side reformatting.
+  console.log(JSON.stringify({ action: 'validate-crate', metadataType: typeof payload?.metadata, redactedCount, requoted: Boolean(meta.requoted || prof.requoted) }));
+
+  let profile = prof.value;
+  if (profile && Array.isArray(profile.identifier_patterns))
+    profile = { ...profile, identifier_patterns: profile.identifier_patterns.filter((p) => !isRedacted(p.regex)) };
 
   // No repository here, so file presence is not probed; the merge check does that against the commit.
-  const items = await checkCrate(meta.value, { root: '', profile: prof.value });
-  const findings = items.map((i) => ({ ...i, fix: FIXES[i.code] || null }));
+  const items = await checkCrate(meta.value, { root: '', profile });
+  const contextRedacted = isRedacted(meta.value['@context']);
+  const kept = items.filter((i) =>
+    !(i.code === 'CONTEXT_NOT_ROCRATE' && contextRedacted) &&
+    !(i.code === 'PROFILE_BAD_IDENTIFIER' && REDACTED.test(i.message)));
+  const findings = kept.map((i) => ({ ...i, fix: FIXES[i.code] || null }));
   const errors = findings.filter((f) => f.level === 'ERROR').length;
-  return {
-    verdict: errors ? 'FAIL' : 'PASS',
-    errors,
-    warnings: findings.length - errors,
-    profileApplied: Boolean(prof.value),
-    findings,
-    note: 'Checked against RO-Crate 1.2' + (prof.value ? ' and the supplied lab profile' : '') +
-      '. Whether listed files exist is checked by the Bitbucket merge check against the pull request commit, not here.',
-  };
+  let note = 'Checked against RO-Crate 1.2' + (prof.value ? ' and the supplied lab profile' : '') +
+    '. Whether listed files exist is checked by the Bitbucket merge check against the pull request commit, not here.';
+  if (redactedCount)
+    note += ` ${redactedCount} URL(s) reached the checker as "<redacted URL>" (removed by the chat platform); checks that depend on them were skipped, and the merge check will judge them.`;
+  return { verdict: errors ? 'FAIL' : 'PASS', errors, warnings: findings.length - errors, profileApplied: Boolean(prof.value), findings, note };
 }
 
 // Action list-rules: what the gate checks, so the agent can answer "what will the merge check require?".
