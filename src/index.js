@@ -1,5 +1,5 @@
 // Forge bitbucket:mergeCheck: blocks a pull request whose RO-Crate data packages fail the acceptance rules.
-import api, { route } from '@forge/api';
+import api, { route, assumeTrustedRoute } from '@forge/api';
 import { checkCrate, summarize } from './checker.js';
 
 const MANIFEST = 'ro-crate-metadata.json';
@@ -9,13 +9,24 @@ async function bb(path) {
   return api.asApp().requestBitbucket(path);
 }
 
+// `route` refuses a parameter containing '/', so a repository file path is encoded segment by segment.
+// Segments that could move up the URL ('.', '..', empty) are rejected before building the route.
+function srcRoute(ws, repo, commit, path, query = '') {
+  const segs = path.split('/');
+  if (segs.some((s) => s === '' || s === '.' || s === '..')) throw new Error(`unsafe repository path: ${path}`);
+  const enc = (s) => encodeURIComponent(s);
+  return assumeTrustedRoute(`/2.0/repositories/${enc(ws)}/${enc(repo)}/src/${enc(commit)}/${segs.map(enc).join('/')}${query}`);
+}
+
 async function getText(ws, repo, commit, path) {
-  const res = await bb(route`/2.0/repositories/${ws}/${repo}/src/${commit}/${path}`);
+  const res = await bb(srcRoute(ws, repo, commit, path));
   return res.ok ? res.text() : null;
 }
 
 async function pathExists(ws, repo, commit, path, kind) {
-  const res = await bb(route`/2.0/repositories/${ws}/${repo}/src/${commit}/${path}?format=meta`);
+  let r;
+  try { r = srcRoute(ws, repo, commit, path, '?format=meta'); } catch { return false; }
+  const res = await bb(r);
   if (!res.ok) return false;
   const meta = await res.json();
   return kind === 'dir' ? meta.type === 'commit_directory' : meta.type === 'commit_file';

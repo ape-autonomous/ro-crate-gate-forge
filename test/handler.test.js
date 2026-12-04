@@ -40,7 +40,14 @@ function fakeBitbucket(path) {
 
 mock.module('@forge/api', {
   defaultExport: { asApp: () => ({ requestBitbucket: async (path) => fakeBitbucket(path) }) },
-  namedExports: { route: (s, ...v) => s.reduce((a, x, i) => a + x + (i < v.length ? v[i] : ''), '') },
+  namedExports: {
+    // Like the real `route`, refuse parameters that could change the URL path (the bug seen on the first live run).
+    route: (s, ...v) => s.reduce((a, x, i) => {
+      if (i < v.length && /[\/]|\.\./.test(String(v[i]))) throw new Error('Disallowing path manipulation attempt');
+      return a + x + (i < v.length ? v[i] : '');
+    }, ''),
+    assumeTrustedRoute: (s) => s,
+  },
 });
 const { run } = await import('../src/index.js');
 const event = { workspace: { uuid: '{ws}' }, repository: { uuid: '{repo}' }, pullrequest: { id: 7 }, trigger: { type: 'on-merge' } };

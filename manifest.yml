@@ -3,7 +3,8 @@ modules:
     - key: ro-crate-gate
       function: main
       name: RO-Crate acceptance check
-      description: Blocks the merge when an RO-Crate data package in the pull request is incomplete or inconsistent
+      description: Blocks the merge when an RO-Crate data package in the pull request
+        is incomplete or inconsistent
       triggers:
         - on-merge
         - on-code-pushed
@@ -17,4 +18,4 @@ permissions:
 app:
   runtime:
     name: nodejs24.x
-  id: '<replace-with-the-id-from-forge-register>'
+  id: ari:cloud:ecosystem::app/8c72ab73-b9b9-4ad7-bc3a-e5851ff1a3bf
