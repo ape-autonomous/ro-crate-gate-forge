@@ -36,3 +36,9 @@ test('bad input gives a clear message instead of throwing', async () => {
 test('list-rules covers every fix', () => {
   assert.equal(listRules().rules.length, Object.keys(FIXES).length);
 });
+
+test('URLs turned into Markdown links by the agent are restored', async () => {
+  const md = read('good_crate/ro-crate-metadata.json').replace('https://w3id.org/ro/crate/1.2/context', '[https://w3id.org/ro/crate/1.2/context](https://w3id.org/ro/crate/1.2/context)');
+  const out = await validateCrate({ metadata: md });
+  assert.ok(!out.findings.some((f) => f.code === 'CONTEXT_NOT_ROCRATE'), JSON.stringify(out.findings));
+});

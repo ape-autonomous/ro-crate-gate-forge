@@ -1,0 +1,9 @@
+{
+  "name": "ro-crate-steward",
+  "version": "0.1.0",
+  "description": "Forge Rovo agent that checks RO-Crate research data packages with the same rules as the RO-Crate Gate Bitbucket merge check",
+  "type": "module",
+  "main": "src/index.js",
+  "license": "MIT",
+  "private": true
+}

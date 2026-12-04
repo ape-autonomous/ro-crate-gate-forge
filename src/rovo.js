@@ -40,7 +40,9 @@ function parse(text, what) {
   if (typeof text === 'object') return { value: text };
   if (typeof text !== 'string' || text.length > MAX_INPUT) return { error: `${what} must be JSON text of at most ${MAX_INPUT} characters.` };
   // Agents often wrap pasted JSON in a Markdown code fence.
-  const clean = text.trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/```$/, '').trim();
+  // They may also turn URLs into Markdown links ([url](url)), which would change "@context" and identifiers.
+  const clean = text.trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/```$/, '').trim()
+    .replace(/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g, '$2');
   try { return { value: JSON.parse(clean) }; } catch (e) { return { error: `${what} is not valid JSON: ${e.message}` }; }
 }
 
@@ -49,6 +51,8 @@ export async function validateCrate(payload) {
   const meta = parse(payload?.metadata, 'metadata');
   if (meta.error) return { verdict: 'INVALID_INPUT', message: meta.error };
   if (!meta.value) return { verdict: 'INVALID_INPUT', message: 'Paste the content of ro-crate-metadata.json as the metadata input.' };
+  // Log only the shape of what the agent passed (no content), to diagnose agent-side reformatting.
+  console.log(JSON.stringify({ action: 'validate-crate', metadataType: typeof payload?.metadata, context: meta.value['@context'] }));
   const prof = parse(payload?.profile, 'profile');
   if (prof.error) return { verdict: 'INVALID_INPUT', message: prof.error };
 
